@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZEGEL — Taller de Simulación Grupal | Semana 10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --red-deep:#8B0000;
+  --red-primary:#B91C1C;
+  --red-bright:#DC2626;
+  --red-soft:#FEE2E2;
+  --red-glow:#FECACA;
+  --cream:#FAF7F2;
+  --cream-dark:#F0EBE3;
+  --gold:#C8952E;
+  --gold-light:#F5E6C8;
+  --ink:#1C1917;
+  --ink-muted:#57534E;
+  --ink-subtle:#A8A29E;
+  --white:#FFFFFF;
+  --font-display:'DM Serif Display',Georgia,serif;
+  --font-body:'Source Serif 4',Georgia,serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --radius:6px;
+  --radius-lg:12px;
+  --shadow-sm:0 1px 3px rgba(28,25,23,.08);
+  --shadow-md:0 4px 16px rgba(28,25,23,.10);
+  --shadow-lg:0 8px 32px rgba(28,25,23,.12);
+  --transition:all .3s cubic-bezier(.4,0,.2,1);
+}
+
+html{scroll-behavior:smooth;font-size:17px}
+
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:var(--cream);
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── NOISE TEXTURE ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.025;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--cream-dark)}
+::-webkit-scrollbar-thumb{background:var(--red-primary);border-radius:4px}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:var(--red-deep);
+  padding:.75rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 2px 12px rgba(139,0,0,.3);
+}
+.topbar-brand{
+  font-family:var(--font-display);
+  color:var(--white);font-size:1.1rem;letter-spacing:.04em;
+}
+.topbar-meta{
+  display:flex;align-items:center;gap:1.5rem;
+  font-family:var(--font-mono);font-size:.7rem;color:var(--red-soft);letter-spacing:.06em;text-transform:uppercase;
+}
+.topbar-actions{display:flex;gap:.5rem}
+.topbar-btn{
+  font-family:var(--font-mono);font-size:.65rem;font-weight:500;
+  padding:.45rem .9rem;border-radius:var(--radius);
+  border:1.5px solid rgba(255,255,255,.25);
+  background:transparent;color:var(--white);
+  cursor:pointer;transition:var(--transition);
+  text-transform:uppercase;letter-spacing:.08em;
+}
+.topbar-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.5)}
+.topbar-btn--danger{border-color:rgba(254,202,202,.4);color:var(--red-glow)}
+.topbar-btn--danger:hover{background:rgba(254,202,202,.12);border-color:rgba(254,202,202,.7)}
+
+/* ── HERO ── */
+.hero{
+  background:linear-gradient(135deg,var(--red-deep) 0%,#5C0A0A 60%,#3D0707 100%);
+  padding:4rem 2rem 3.5rem;
+  position:relative;overflow:hidden;
+}
+.hero::after{
+  content:'';position:absolute;top:-30%;right:-10%;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(200,149,46,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-inner{max-width:900px;margin:0 auto;position:relative;z-index:1}
+.hero-label{
+  font-family:var(--font-mono);font-size:.65rem;
+  color:var(--gold);text-transform:uppercase;letter-spacing:.15em;
+  margin-bottom:1rem;
+}
+.hero h1{
+  font-family:var(--font-display);font-size:2.8rem;
+  color:var(--white);line-height:1.15;margin-bottom:.75rem;
+}
+.hero-sub{
+  font-size:1.05rem;color:var(--red-glow);line-height:1.6;
+  max-width:620px;
+}
+.hero-tags{
+  display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.5rem;
+}
+.hero-tag{
+  font-family:var(--font-mono);font-size:.6rem;
+  padding:.35rem .7rem;border-radius:20px;
+  background:rgba(255,255,255,.08);color:var(--gold-light);
+  border:1px solid rgba(200,149,46,.2);letter-spacing:.06em;text-transform:uppercase;
+}
+
+/* ── CONTAINER ── */
+.container{max-width:940px;margin:0 auto;padding:0 2rem}
+
+/* ── SECTIONS ── */
+.section{padding:3rem 0}
+.section--alt{background:var(--cream-dark)}
+
+.section-header{
+  margin-bottom:2.5rem;
+  padding-bottom:1.5rem;
+  border-bottom:2px solid var(--red-soft);
+}
+.section-kicker{
+  font-family:var(--font-mono);font-size:.6rem;
+  color:var(--red-primary);text-transform:uppercase;letter-spacing:.15em;
+  margin-bottom:.5rem;
+}
+.section-title{
+  font-family:var(--font-display);font-size:1.8rem;
+  color:var(--ink);line-height:1.2;
+}
+.section-desc{
+  margin-top:.75rem;color:var(--ink-muted);font-size:.95rem;
+  max-width:680px;
+}
+
+/* ── CONTEXT CARDS ── */
+.context-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:1rem;margin:1.5rem 0;
+}
+.context-card{
+  background:var(--white);border-radius:var(--radius-lg);
+  padding:1.5rem;border-left:4px solid var(--red-primary);
+  box-shadow:var(--shadow-sm);
+}
+.context-card-label{
+  font-family:var(--font-mono);font-size:.55rem;
+  color:var(--red-primary);text-transform:uppercase;letter-spacing:.12em;
+  margin-bottom:.4rem;
+}
+.context-card-value{font-size:.95rem;color:var(--ink);font-weight:600}
+
+/* ── CASE BLOCK ── */
+.case-block{
+  background:var(--white);border-radius:var(--radius-lg);
+  padding:2.5rem;margin:2rem 0;
+  box-shadow:var(--shadow-md);
+  border-top:4px solid var(--red-deep);
+}
+.case-block h3{
+  font-family:var(--font-display);font-size:1.35rem;
+  color:var(--red-deep);margin-bottom:1rem;
+}
+.case-block h4{
+  font-family:var(--font-display);font-size:1.1rem;
+  color:var(--ink);margin:1.8rem 0 .6rem;
+}
+.case-block p,.case-block li{font-size:.92rem;line-height:1.75;color:var(--ink-muted)}
+.case-block ul{padding-left:1.2rem;margin:.5rem 0}
+.case-block li{margin-bottom:.35rem}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;margin:1.2rem 0;border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+table{
+  width:100%;border-collapse:collapse;
+  font-size:.82rem;
+}
+th{
+  background:var(--red-deep);color:var(--white);
+  font-family:var(--font-mono);font-size:.6rem;
+  text-transform:uppercase;letter-spacing:.1em;
+  padding:1rem;text-align:left;
+}
+td{
+  padding:.9rem 1rem;border-bottom:1px solid var(--cream-dark);
+  color:var(--ink-muted);vertical-align:top;
+}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:var(--cream)}
+td strong{color:var(--ink);font-weight:600}
+
+/* ── QUOTE ── */
+.pull-quote{
+  border-left:4px solid var(--gold);
+  padding:1.2rem 1.5rem;margin:1.5rem 0;
+  background:var(--gold-light);border-radius:0 var(--radius) var(--radius) 0;
+  font-style:italic;color:var(--ink);font-size:.95rem;
+}
+
+/* ── PROFILE CARDS ── */
+.profile-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:1rem;margin:1.5rem 0;
+}
+.profile-card{
+  background:var(--cream);border-radius:var(--radius-lg);
+  padding:1.5rem;border:1px solid var(--cream-dark);
+  transition:var(--transition);
+}
+.profile-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.profile-card-name{
+  font-family:var(--font-display);font-size:1.05rem;
+  color:var(--red-deep);margin-bottom:.2rem;
+}
+.profile-card-desc{font-size:.82rem;color:var(--ink-muted);margin-bottom:.7rem}
+.profile-card-behavior{
+  font-family:var(--font-mono);font-size:.65rem;
+  color:var(--ink-subtle);text-transform:uppercase;letter-spacing:.06em;
+  margin-bottom:.3rem;
+}
+
+/* ── PHASE BLOCKS ── */
+.phase-block{
+  background:var(--white);border-radius:var(--radius-lg);
+  padding:2.5rem;margin:2rem 0;
+  box-shadow:var(--shadow-md);
+  border:1px solid var(--cream-dark);
+  position:relative;
+}
+.phase-block::before{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:4px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+  background:linear-gradient(90deg,var(--red-deep),var(--red-bright),var(--gold));
+}
+.phase-label{
+  font-family:var(--font-mono);font-size:.6rem;
+  color:var(--red-primary);text-transform:uppercase;
+  letter-spacing:.15em;margin-bottom:.5rem;
+}
+.phase-title{
+  font-family:var(--font-display);font-size:1.4rem;
+  color:var(--ink);margin-bottom:.3rem;
+}
+.phase-time{
+  font-family:var(--font-mono);font-size:.6rem;
+  color:var(--gold);text-transform:uppercase;letter-spacing:.1em;
+  margin-bottom:1.5rem;
+}
+
+/* ── TASKS ── */
+.task{
+  margin:2rem 0;padding:1.8rem;
+  background:var(--cream);border-radius:var(--radius-lg);
+  border:1px solid var(--cream-dark);
+}
+.task-number{
+  font-family:var(--font-mono);font-size:.6rem;
+  color:var(--red-primary);text-transform:uppercase;
+  letter-spacing:.12em;margin-bottom:.4rem;
+}
+.task-title{
+  font-family:var(--font-display);font-size:1.15rem;
+  color:var(--ink);margin-bottom:.8rem;
+}
+.task-instruction{font-size:.88rem;color:var(--ink-muted);margin-bottom:1.2rem;line-height:1.7}
+.task-instruction strong{color:var(--ink)}
+
+/* ── FORM ELEMENTS ── */
+.field-group{margin:1.2rem 0}
+.field-label{
+  display:block;font-family:var(--font-mono);font-size:.6rem;
+  color:var(--red-primary);text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:.5rem;
+}
+.field-label::after{content:' *';color:var(--red-bright)}
+
+textarea,input[type="text"]{
+  width:100%;font-family:var(--font-body);font-size:.88rem;
+  padding:1rem 1.2rem;border:1.5px solid var(--cream-dark);
+  border-radius:var(--radius);background:var(--white);
+  color:var(--ink);line-height:1.6;transition:var(--transition);
+  resize:vertical;
+}
+textarea:focus,input[type="text"]:focus{
+  outline:none;border-color:var(--red-primary);
+  box-shadow:0 0 0 3px rgba(185,28,28,.1);
+}
+textarea{min-height:100px}
+
+/* ── EDITABLE TABLE ── */
+.editable-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.editable-table th{
+  background:var(--red-deep);color:var(--white);
+  font-family:var(--font-mono);font-size:.58rem;
+  text-transform:uppercase;letter-spacing:.08em;
+  padding:.8rem;text-align:left;
+}
+.editable-table td{
+  padding:.4rem;border-bottom:1px solid var(--cream-dark);
+  vertical-align:top;
+}
+.editable-table td:first-child{
+  font-weight:600;color:var(--ink);white-space:nowrap;
+  background:var(--cream);font-size:.8rem;
+  width:120px;padding:.8rem;
+}
+.editable-table textarea{
+  border:1px solid transparent;border-radius:0;
+  padding:.6rem;min-height:70px;font-size:.82rem;
+  background:transparent;
+}
+.editable-table textarea:focus{
+  border-color:var(--red-primary);
+  background:var(--white);
+  box-shadow:inset 0 0 0 2px rgba(185,28,28,.08);
+}
+
+/* ── BRIEF TABLE ── */
+.brief-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.brief-table th{
+  background:var(--gold);color:var(--white);
+  font-family:var(--font-mono);font-size:.58rem;
+  text-transform:uppercase;letter-spacing:.08em;
+  padding:.8rem;text-align:left;
+}
+.brief-table td{padding:.6rem;border-bottom:1px solid var(--cream-dark);vertical-align:top}
+.brief-table td:first-child{
+  font-weight:600;color:var(--red-deep);width:40%;
+  background:var(--gold-light);padding:.8rem;font-size:.85rem;
+}
+.brief-table textarea{
+  border:1px solid transparent;border-radius:0;
+  padding:.6rem;min-height:80px;font-size:.82rem;
+  background:transparent;
+}
+.brief-table textarea:focus{
+  border-color:var(--gold);
+  background:var(--white);
+  box-shadow:inset 0 0 0 2px rgba(200,149,46,.12);
+}
+
+/* ── CONEXION BLOCK ── */
+.conexion-block{
+  background:linear-gradient(135deg,var(--red-deep),#5C0A0A);
+  border-radius:var(--radius-lg);padding:2.5rem;margin:2rem 0;
+  color:var(--white);
+}
+.conexion-block h3{
+  font-family:var(--font-display);font-size:1.3rem;
+  color:var(--gold-light);margin-bottom:1rem;
+}
+.conexion-block p{color:var(--red-glow);font-size:.9rem;margin-bottom:1rem}
+.conexion-block table{margin:1rem 0}
+.conexion-block th{background:rgba(200,149,46,.2);color:var(--gold-light)}
+.conexion-block td{color:var(--red-glow);border-bottom-color:rgba(255,255,255,.08)}
+
+/* ── REFLECTION ── */
+.reflection-box{
+  background:var(--gold-light);border-radius:var(--radius-lg);
+  padding:1.8rem;margin:1.5rem 0;
+  border-left:4px solid var(--gold);
+}
+.reflection-box h4{
+  font-family:var(--font-display);font-size:1.05rem;
+  color:var(--ink);margin-bottom:.5rem;
+}
+.reflection-box p{font-size:.88rem;color:var(--ink-muted)}
+
+/* ── NAV DOTS ── */
+.nav-dots{
+  position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:.6rem;z-index:50;
+}
+.nav-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:var(--cream-dark);border:2px solid var(--ink-subtle);
+  cursor:pointer;transition:var(--transition);
+  position:relative;
+}
+.nav-dot:hover,.nav-dot.active{background:var(--red-primary);border-color:var(--red-primary);transform:scale(1.3)}
+.nav-dot::after{
+  content:attr(data-label);position:absolute;right:20px;top:50%;transform:translateY(-50%);
+  font-family:var(--font-mono);font-size:.55rem;color:var(--ink-muted);
+  white-space:nowrap;opacity:0;transition:var(--transition);
+  text-transform:uppercase;letter-spacing:.06em;
+  background:var(--white);padding:.2rem .5rem;border-radius:3px;
+  box-shadow:var(--shadow-sm);
+}
+.nav-dot:hover::after{opacity:1;right:22px}
+
+/* ── FOOTER ── */
+.footer{
+  background:var(--ink);color:var(--ink-subtle);
+  padding:2rem;text-align:center;
+  font-family:var(--font-mono);font-size:.6rem;
+  letter-spacing:.08em;text-transform:uppercase;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar{
+  position:fixed;bottom:0;left:0;right:0;height:3px;
+  background:var(--cream-dark);z-index:100;
+}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--red-primary),var(--gold));
+  width:0%;transition:width .5s ease;
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--ink);color:var(--white);
+  font-family:var(--font-mono);font-size:.7rem;
+  padding:.8rem 1.5rem;border-radius:var(--radius);
+  box-shadow:var(--shadow-lg);z-index:200;
+  opacity:0;transition:all .4s cubic-bezier(.4,0,.2,1);
+  letter-spacing:.04em;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── INSTRUCTION CALLOUT ── */
+.callout{
+  padding:1rem 1.2rem;border-radius:var(--radius);
+  margin:1rem 0;font-size:.82rem;
+}
+.callout--info{background:var(--red-soft);border-left:3px solid var(--red-primary);color:var(--red-deep)}
+.callout--tip{background:var(--gold-light);border-left:3px solid var(--gold);color:var(--ink)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .hero h1{font-size:2rem}
+  .container{padding:0 1.2rem}
+  .topbar{padding:.6rem 1rem;flex-wrap:wrap;gap:.5rem}
+  .topbar-meta{display:none}
+  .nav-dots{display:none}
+  .case-block,.phase-block,.task{padding:1.5rem}
+  .profile-grid{grid-template-columns:1fr}
+  .context-grid{grid-template-columns:1fr}
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.animate-in{opacity:0;animation:fadeUp .6s ease forwards}
+.animate-in:nth-child(2){animation-delay:.1s}
+.animate-in:nth-child(3){animation-delay:.2s}
+.animate-in:nth-child(4){animation-delay:.3s}
+
+/* ── PRINT ── */
+@media print{
+  .topbar,.nav-dots,.progress-bar,.topbar-actions{display:none!important}
+  .hero{padding:2rem}
+  body::before{display:none}
+  .phase-block,.case-block,.task{break-inside:avoid}
+  textarea{border:1px solid #ccc!important;min-height:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ── -->
+<header class="topbar">
+  <div class="topbar-brand">ZEGEL · Ciclo 7 · Semana 10</div>
+  <div class="topbar-meta">
+    <span>Taller de Simulación Grupal</span>
+    <span>|</span>
+    <span>Sesión: 100 min</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" onclick="guardarAvance()" title="Guardar avance en este navegador">Guardar avance</button>
+    <button class="topbar-btn" onclick="exportarDocumento()" title="Exportar como documento imprimible">Exportar documento</button>
+    <button class="topbar-btn topbar-btn--danger" onclick="resetAvance()" title="Borrar todos los campos">Reset</button>
+  </div>
+</header>
+
+<!-- ── HERO ── -->
+<section class="hero" id="hero">
+  <div class="hero-inner">
+    <div class="hero-label">Planificación de Diseño Estratégico de Marcas · Escuela de Diseño Gráfico</div>
+    <h1>Diagnóstico de marca y brief estratégico de posicionamiento</h1>
+    <p class="hero-sub">Taller de simulación grupal con el caso Quebrada Negra — una bodega artesanal de Ica. Practica el proceso de diagnóstico y formulación de un brief que aplicarás en tu marca real.</p>
+    <div class="hero-tags">
+      <span class="hero-tag">Diagnóstico de marca</span>
+      <span class="hero-tag">Análisis competitivo</span>
+      <span class="hero-tag">Consumidor prioritario</span>
+      <span class="hero-tag">Brief de posicionamiento</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── NAV DOTS ── -->
+<nav class="nav-dots" aria-label="Navegación por secciones">
+  <div class="nav-dot active" data-label="Contexto" onclick="scrollToSection('contexto')"></div>
+  <div class="nav-dot" data-label="El caso" onclick="scrollToSection('caso')"></div>
+  <div class="nav-dot" data-label="Fase 1" onclick="scrollToSection('fase1')"></div>
+  <div class="nav-dot" data-label="Fase 2" onclick="scrollToSection('fase2')"></div>
+  <div class="nav-dot" data-label="Conexión" onclick="scrollToSection('conexion')"></div>
+</nav>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- CONTEXTO -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="container">
+<section class="section" id="contexto">
+  <div class="section-header">
+    <div class="section-kicker">1. Contexto de la actividad</div>
+    <h2 class="section-title">¿Qué vamos a hacer y por qué?</h2>
+  </div>
+
+  <p style="font-size:.95rem;color:var(--ink-muted);margin-bottom:1.5rem">
+    Esta actividad es una <strong style="color:var(--ink)">simulación de trabajo profesional</strong>. Su propósito es que el equipo practique el proceso que deberá aplicar en la Actividad 2 del trabajo final: construir el diagnóstico de una marca real y formular su brief estratégico de posicionamiento antes de avanzar hacia la identidad visual.
+  </p>
+
+  <div class="callout callout--tip">
+    <strong>Antes de empezar:</strong> Trabajarán con un caso ficticio ambientado en Ica — una bodega de vino artesanal llamada Quebrada Negra. El caso ha sido diseñado con las mismas tensiones y ambigüedades que encontrarán en sus propios emprendimientos: <em>información parcial, competencia observable pero no documentada, y un consumidor que se puede describir pero no interrogar en tiempo real.</em>
+  </div>
+
+  <p style="font-size:.95rem;color:var(--ink-muted);margin:1rem 0">
+    El objetivo no es llegar a una respuesta correcta, sino <strong style="color:var(--ink)">practicar la lógica del razonamiento estratégico</strong>: qué preguntan, cómo organizan la información disponible y cómo la traducen en decisiones de posicionamiento concretas y defendibles.
+  </p>
+
+  <div class="context-grid animate-in">
+    <div class="context-card">
+      <div class="context-card-label">Institución</div>
+      <div class="context-card-value">ZEGEL — Escuela de Diseño Gráfico</div>
+    </div>
+    <div class="context-card">
+      <div class="context-card-label">Semana / Ciclo</div>
+      <div class="context-card-value">Semana 10 de 18 · Ciclo 7</div>
+    </div>
+    <div class="context-card">
+      <div class="context-card-label">Duración total</div>
+      <div class="context-card-value">100 minutos (sesión virtual)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- EL CASO -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section section--alt" id="caso">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-kicker">2. El caso</div>
+      <h2 class="section-title">Quebrada Negra — Bodega artesanal, Ica</h2>
+      <p class="section-desc">Lee con detenimiento toda la información del caso. No buscarás datos adicionales: trabajarás con lo que tienes, igual que lo harás en tu proyecto real cuando la información sea incompleta.</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="case-block">
+      <h3>Descripción del negocio</h3>
+      <p>
+        Quebrada Negra es una pequeña bodega familiar ubicada en el distrito de Subtanjalla, en las afueras de la ciudad de Ica. La familia Quispe Lazo produce vino artesanal desde hace doce años, principalmente en dos variedades: un tinto semiseco de uva Borgoña negra y un blanco ligero de uva Italia, ambos elaborados con fruta de su propio viñedo de dos hectáreas.
+      </p>
+      <p style="margin-top:.8rem">
+        Durante la mayor parte de su historia, la bodega vendió su producción sin etiqueta propia, en bidones de cinco litros a restaurantes económicos del centro de Ica y a compradores directos que llegaban por recomendación. Hace dos años, los hijos de don Aurelio Quispe — <strong>Carmen (26 años, estudiante de diseño)</strong> y <strong>Rodrigo (29 años, técnico en agroindustria)</strong> — decidieron cambiar el modelo. Registraron el nombre Quebrada Negra, diseñaron una etiqueta artesanal impresa en papel kraft y comenzaron a vender en presentaciones de 750 ml a través de un perfil de Instagram y en la Feria Regional del Vino de Ica.
+      </p>
+
+      <h4>Situación actual de la marca</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dimensión</th><th>Descripción</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Producción anual</strong></td>
+              <td>Aproximadamente 3.200 botellas de 750 ml. Capacidad máxima estimada del viñedo actual: 5.000 botellas.</td>
+            </tr>
+            <tr>
+              <td><strong>Precio de venta actual</strong></td>
+              <td>S/ 18 la botella en Instagram y en ferias. S/ 14 en ventas directas en la bodega. Sin precio establecido para el canal de restaurantes.</td>
+            </tr>
+            <tr>
+              <td><strong>Canales de venta</strong></td>
+              <td>Instagram (700 seguidores). Ferias regionales (3 al año). Venta directa en bodega. Sin presencia en tiendas ni e-commerce propio.</td>
+            </tr>
+            <tr>
+              <td><strong>Identidad visual</strong></td>
+              <td>Etiqueta artesanal en papel kraft con el nombre Quebrada Negra escrito en tipografía script manuscrita y una ilustración de viñas. Sin paleta de colores definida, sin manual de marca.</td>
+            </tr>
+            <tr>
+              <td><strong>Promesa de valor informal</strong></td>
+              <td>"Vino iqueño de verdad, hecho por una familia que conoce su tierra". Nunca ha sido formalizada en un brief ni comunicada con consistencia.</td>
+            </tr>
+            <tr>
+              <td><strong>Competencia principal percibida</strong></td>
+              <td>Tabernero (vino industrial masivo). Otras bodegas artesanales del circuito de Ica (Tacama, El Catador, bodegas pequeñas de Lunahuaná y Chincha). Vinos importados económicos en supermercados.</td>
+            </tr>
+            <tr>
+              <td><strong>Problema central declarado</strong></td>
+              <td>"Sabemos que nuestro vino es bueno, pero nadie sabe quiénes somos. Queremos que la gente nos elija no solo porque somos baratos, sino porque somos Ica."</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="case-block">
+      <h3>El cliente que los busca hoy</h3>
+      <p style="margin-bottom:1rem">En sus dos años con marca propia, Carmen y Rodrigo han identificado informalmente tres tipos de persona que les compra con más frecuencia:</p>
+      <div class="profile-grid">
+        <div class="profile-card">
+          <div class="profile-card-name">El turista de paso</div>
+          <div class="profile-card-desc">Persona de Lima o de otro país que visita Ica por turismo o trabajo. Entre 30 y 55 años. Valora lo auténtico y lo local. Busca llevarse algo que cuente una historia.</div>
+          <div class="profile-card-behavior">Comportamiento de compra</div>
+          <div class="profile-card-desc">Compra en ferias o en la bodega. Promedio de 2 a 4 botellas por visita. No regresa de manera regular.</div>
+        </div>
+        <div class="profile-card">
+          <div class="profile-card-name">El iqueño con orgullo local</div>
+          <div class="profile-card-desc">Residente de Ica entre 28 y 45 años, con arraigo emocional fuerte a la región. Prefiere consumir productos de la zona. Usa Instagram con moderación.</div>
+          <div class="profile-card-behavior">Comportamiento de compra</div>
+          <div class="profile-card-desc">Compra directamente en bodega o mediante pedido por Instagram. Frecuencia mensual o bimensual. Alta lealtad si la experiencia lo satisface.</div>
+        </div>
+        <div class="profile-card">
+          <div class="profile-card-name">El curioso urbano</div>
+          <div class="profile-card-desc">Joven entre 22 y 35 años, de Ica o Lima, interesado en vinos artesanales, gastronomía y consumo consciente. Sigue contenido de bodegas en redes sociales.</div>
+          <div class="profile-card-behavior">Comportamiento de compra</div>
+          <div class="profile-card-desc">Compra por Instagram. Sensible al precio pero dispuesto a pagar más si percibe valor en la historia de la marca. Comparte en redes.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TENSIÓN ESTRATÉGICA -->
+    <div class="case-block">
+      <h3>Tensión estratégica del caso</h3>
+      <div class="pull-quote">
+        Quebrada Negra tiene una fortaleza real: es auténticamente iqueña, con historia familiar, materia prima propia y un producto diferenciable del vino industrial. Pero enfrenta una tensión que muchos emprendimientos locales no resuelven bien: <strong>no puede posicionarse como vino de lujo porque su precio actual y su presentación no lo sostienen</strong>, pero <strong>tampoco puede seguir compitiendo solo por precio porque eso la iguala con los vinos de supermercado y erosiona la historia que tiene para contar</strong>.
+      </div>
+      <p style="font-size:.92rem;color:var(--ink-muted)">
+        El equipo deberá decidir, con los datos disponibles, cuál es la posición que Quebrada Negra puede ocupar de forma creíble en la mente de su consumidor prioritario.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- FASE 1 -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="container">
+<section class="section" id="fase1">
+  <div class="section-header">
+    <div class="section-kicker">3. Instrucciones del taller</div>
+    <h2 class="section-title">Fase 1 — Diagnóstico de la marca</h2>
+    <p class="section-desc">Trabajen sobre la información del caso. No busquen información adicional: trabajen con lo que tienen, igual que lo harán en su proyecto real cuando la información sea incompleta.</p>
+  </div>
+
+  <!-- TASK 1.1 -->
+  <div class="task">
+    <div class="task-number">Tarea 1.1</div>
+    <div class="task-title">Fortalezas y vulnerabilidades de la marca actual</div>
+    <p class="task-instruction">
+      Identifiquen <strong>tres fortalezas reales de Quebrada Negra como marca</strong> —no del producto, sino de la marca— y <strong>tres vulnerabilidades estratégicas</strong> que deben resolverse antes de avanzar hacia la identidad visual. Para cada vulnerabilidad, escriban en una línea qué decisión concreta permitiría resolverla.
+    </p>
+
+    <div class="field-group">
+      <label class="field-label">Fortaleza 1</label>
+      <textarea data-field="f1-fortaleza1" placeholder="Describe la primera fortaleza de marca de Quebrada Negra..."></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Fortaleza 2</label>
+      <textarea data-field="f1-fortaleza2" placeholder="Describe la segunda fortaleza de marca..."></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Fortaleza 3</label>
+      <textarea data-field="f1-fortaleza3" placeholder="Describe la tercera fortaleza de marca..."></textarea>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--cream-dark);margin:1.5rem 0">
+
+    <div class="field-group">
+      <label class="field-label">Vulnerabilidad 1 + decisión concreta para resolverla</label>
+      <textarea data-field="f1-vuln1" placeholder="Vulnerabilidad: ... / Decisión concreta: ..."></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Vulnerabilidad 2 + decisión concreta para resolverla</label>
+      <textarea data-field="f1-vuln2" placeholder="Vulnerabilidad: ... / Decisión concreta: ..."></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Vulnerabilidad 3 + decisión concreta para resolverla</label>
+      <textarea data-field="f1-vuln3" placeholder="Vulnerabilidad: ... / Decisión concreta: ..."></textarea>
+    </div>
+  </div>
+
+  <!-- TASK 1.2 -->
+  <div class="task">
+    <div class="task-number">Tarea 1.2</div>
+    <div class="task-title">Análisis del entorno competitivo</div>
+    <p class="task-instruction">
+      A partir de la información del caso y de lo que conocen del mercado de Ica, completen la siguiente tabla de competidores. Si conocen alguna bodega local de Ica que no figura en el caso, inclúyanla.
+    </p>
+
+    <div class="table-wrap">
+      <table class="editable-table">
+        <thead>
+          <tr>
+            <th>Competidor</th>
+            <th>¿A qué consumidor le habla su marca?</th>
+            <th>¿Qué promete o comunica visualmente?</th>
+            <th>¿Por qué alguien elegiría Quebrada Negra sobre esta marca?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Tabernero</td>
+            <td><textarea data-field="comp-tabernero-habla" placeholder="¿A quién le habla Tabernero?"></textarea></td>
+            <td><textarea data-field="comp-tabernero-promete" placeholder="¿Qué promete visualmente?"></textarea></td>
+            <td><textarea data-field="comp-tabernero-elegir" placeholder="¿Por qué elegir Quebrada Negra?"></textarea></td>
+          </tr>
+          <tr>
+            <td>Tacama</td>
+            <td><textarea data-field="comp-tacama-habla" placeholder="¿A quién le habla Tacama?"></textarea></td>
+            <td><textarea data-field="comp-tacama-promete" placeholder="¿Qué promete visualmente?"></textarea></td>
+            <td><textarea data-field="comp-tacama-elegir" placeholder="¿Por qué elegir Quebrada Negra?"></textarea></td>
+          </tr>
+          <tr>
+            <td>El Catador</td>
+            <td><textarea data-field="comp-catador-habla" placeholder="¿A quién le habla El Catador?"></textarea></td>
+            <td><textarea data-field="comp-catador-promete" placeholder="¿Qué promete visualmente?"></textarea></td>
+            <td><textarea data-field="comp-catador-elegir" placeholder="¿Por qué elegir Quebrada Negra?"></textarea></td>
+          </tr>
+          <tr>
+            <td>Bodega local</td>
+            <td><textarea data-field="comp-local-habla" placeholder="¿A quién le habla esta bodega?"></textarea></td>
+            <td><textarea data-field="comp-local-promete" placeholder="¿Qué promete visualmente?"></textarea></td>
+            <td><textarea data-field="comp-local-elegir" placeholder="¿Por qué elegir Quebrada Negra?"></textarea></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TASK 1.3 -->
+  <div class="task">
+    <div class="task-number">Tarea 1.3</div>
+    <div class="task-title">Definición del consumidor prioritario</div>
+    <p class="task-instruction">
+      De los tres perfiles identificados en el caso (el turista de paso, el iqueño con orgullo local y el curioso urbano), el equipo debe <strong>elegir uno como consumidor prioritario</strong> al que Quebrada Negra deberá hablarle primero. Justifiquen la elección respondiendo las tres preguntas siguientes.
+    </p>
+
+    <div class="callout callout--info">
+      <strong>Recuerda:</strong> No se puede hablarle a todos al mismo tiempo con el mismo mensaje. Elegir un consumidor prioritario no es excluir a los demás; es decidir a quién se le habla primero para que la marca sea relevante y memorable.
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">¿A qué perfil eligen como consumidor prioritario?</label>
+      <textarea data-field="f1-3-eleccion" placeholder="Ejemplo: El iqueño con orgullo local"></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">¿Cuál de los tres perfiles tiene mayor potencial de generar lealtad y recompra para la marca?</label>
+      <textarea data-field="f1-3-lealtad" placeholder="Explica tu razonamiento..."></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">¿Con cuál de los tres la historia de origen familiar de Quebrada Negra resuena más naturalmente?</label>
+      <textarea data-field="f1-3-resonancia" placeholder="Explica tu razonamiento..."></textarea>
+    </div>
+    <div class="field-group">
+      <label class="field-label">¿Qué pierden si intentan hablarles a los tres al mismo tiempo?</label>
+      <textarea data-field="f1-3-riesgo" placeholder="Explica el riesgo de no focalizar..."></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- FASE 2 -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section section--alt" id="fase2">
+  <div class="section-header">
+    <div class="section-kicker">Fase 2</div>
+    <h2 class="section-title">Brief estratégico de posicionamiento</h2>
+    <p class="section-desc">Con el diagnóstico construido en la Fase 1, redacten el brief estratégico de posicionamiento de Quebrada Negra. El brief no es una presentación ni un documento largo: es un enunciado preciso que responde cinco preguntas fundamentales.</p>
+  </div>
+
+  <div class="case-block" style="border-top-color:var(--gold)">
+    <h3 style="color:var(--gold)">¿Por qué el brief va antes del logo?</h3>
+    <p>
+      Un brief estratégico es el documento que hace que todas las decisiones de diseño posteriores sean justificables. Si no existe un brief, el logo será bonito o feo según el gusto de quien lo mire. Si existe un brief, el logo es correcto o incorrecto según lo que la marca necesita comunicar. <strong>Esta distinción es la diferencia entre el diseño decorativo y el diseño estratégico.</strong>
+    </p>
+  </div>
+
+  <!-- TASK 2.1 -->
+  <div class="task">
+    <div class="task-number">Tarea 2.1</div>
+    <div class="task-title">Redactar el brief de posicionamiento</div>
+    <p class="task-instruction">
+      Completen cada una de las cinco secciones del brief. Cada respuesta debe caber en un máximo de tres líneas. <strong>La claridad y la precisión valen más que la extensión.</strong>
+    </p>
+
+    <div class="table-wrap">
+      <table class="brief-table">
+        <thead>
+          <tr><th style="width:40%">Sección del brief</th><th>Respuesta del equipo</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1. ¿Quién es esta marca?<br><span style="font-weight:400;font-size:.75rem;color:var(--ink-muted)">Descripción de la marca en una oración. Qué hace, para quién y en qué contexto.</span></td>
+            <td><textarea data-field="brief-quien" placeholder="Quebrada Negra es..."></textarea></td>
+          </tr>
+          <tr>
+            <td>2. ¿A quién le habla primero?<br><span style="font-weight:400;font-size:.75rem;color:var(--ink-muted)">El perfil del consumidor prioritario elegido en la Tarea 1.3, con sus motivaciones y su relación con el vino artesanal local.</span></td>
+            <td><textarea data-field="brief-aquien" placeholder="Le hablamos primero a..."></textarea></td>
+          </tr>
+          <tr>
+            <td>3. ¿Por qué debe elegir esta marca y no otra?<br><span style="font-weight:400;font-size:.75rem;color:var(--ink-muted)">El diferenciador real frente a la competencia directa. Debe basarse en algo que la marca pueda demostrar, no solo prometer.</span></td>
+            <td><textarea data-field="brief-porque" placeholder="Debe elegirnos porque..."></textarea></td>
+          </tr>
+          <tr>
+            <td>4. ¿Qué posición quiere ocupar en la mente del consumidor?<br><span style="font-weight:400;font-size:.75rem;color:var(--ink-muted)">En una frase: cómo quieren que el consumidor describa Quebrada Negra a alguien que no la conoce.</span></td>
+            <td><textarea data-field="brief-posicion" placeholder="Queremos que digan: ..."></textarea></td>
+          </tr>
+          <tr>
+            <td>5. ¿Qué no es esta marca?<br><span style="font-weight:400;font-size:.75rem;color:var(--ink-muted)">Un límite claro del posicionamiento. Qué no quiere comunicar ni con quién no compite.</span></td>
+            <td><textarea data-field="brief-noes" placeholder="Quebrada Negra NO es..."></textarea></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- CONEXIÓN CON EL TRABAJO FINAL -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="conexion">
+  <div class="section-header">
+    <div class="section-kicker">5. Conexión con el trabajo final</div>
+    <h2 class="section-title">Del taller al proyecto real</h2>
+    <p class="section-desc">Lo que produjeron hoy es exactamente el mismo trabajo que deberán entregar en la semana 10 de su proyecto real, aplicado a su marca propia.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Lo que hicieron hoy en el taller</th><th>Su equivalente en el trabajo final</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Tabla de análisis competitivo de Quebrada Negra</td>
+          <td>Mapa de la competencia real de su emprendimiento en Ica (Actividad autónoma 1, semanas 8 y 9)</td>
+        </tr>
+        <tr>
+          <td>Elección y justificación del consumidor prioritario</td>
+          <td>Definición del nicho de mercado para la sección de posicionamiento del Avance 1</td>
+        </tr>
+        <tr>
+          <td>Brief estratégico de posicionamiento (5 secciones)</td>
+          <td>Brief estratégico que el equipo presentará al docente en la semana 10 para aprobación antes de comenzar la identidad visual</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="reflection-box">
+    <h4>Reflexión de cierre</h4>
+    <p><strong>¿Puede este brief aplicarse a otra marca?</strong></p>
+    <p style="margin-top:.5rem">Criterio de éxito del Avance 2: si alguien lee su brief y puede confundirlo con el de otra marca, el posicionamiento no es suficientemente específico.</p>
+    <div class="field-group" style="margin-top:1rem">
+      <label class="field-label">Reflexión del equipo</label>
+      <textarea data-field="reflexion-cierre" placeholder="¿Nuestro brief es específico y diferenciado? ¿Alguien podría confundirlo con el de otra marca? ¿Qué ajustes necesitamos?"></textarea>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ── FOOTER ── -->
+<footer class="footer">
+  <p>Planificación de Diseño Estratégico de Marcas · ZEGEL · Escuela de Diseño Gráfico · Ciclo 7 · Semana 10</p>
+  <p style="margin-top:.5rem;color:rgba(168,162,158,.5)">Taller de Simulación Grupal — Diagnóstico de marca y brief estratégico de posicionamiento</p>
+</footer>
+
+<!-- ── PROGRESS BAR ── -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- JAVASCRIPT -->
+<!-- ══════════════════════════════════════════════ -->
+<script>
+const STORAGE_KEY = 'zegel_semana10_quebrada_negra';
+
+// ── TOAST ──
+function showToast(msg, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ── GUARDAR ──
+function guardarAvance() {
+  const data = {};
+  document.querySelectorAll('[data-field]').forEach(el => {
+    data[el.getAttribute('data-field')] = el.value;
+  });
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ data, timestamp: new Date().toISOString() }));
+    showToast('Avance guardado correctamente');
+  } catch (e) {
+    showToast('Error al guardar. Verifica el almacenamiento del navegador.');
+  }
+}
+
+// ── CARGAR ──
+function cargarAvance() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const { data } = JSON.parse(raw);
+    if (!data) return;
+    document.querySelectorAll('[data-field]').forEach(el => {
+      const key = el.getAttribute('data-field');
+      if (data[key] !== undefined) el.value = data[key];
+    });
+    updateProgress();
+  } catch (e) { /* silent */ }
+}
+
+// ── RESET ──
+function resetAvance() {
+  if (!confirm('¿Estás seguro de borrar todo el avance? Esta acción no se puede deshacer.')) return;
+  document.querySelectorAll('[data-field]').forEach(el => { el.value = ''; });
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  updateProgress();
+  showToast('Avance borrado');
+}
+
+// ── EXPORTAR ──
+function exportarDocumento() {
+  // Build a clean printable version
+  let html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+  <title>Quebrada Negra — Diagnóstico y Brief | ZEGEL Semana 10</title>
+  <style>
+    body{font-family:Georgia,serif;max-width:800px;margin:2rem auto;padding:0 1rem;color:#1C1917;line-height:1.7;font-size:14px}
+    h1{font-size:1.6rem;border-bottom:3px solid #8B0000;padding-bottom:.5rem;color:#8B0000}
+    h2{font-size:1.3rem;color:#8B0000;margin-top:2rem;border-bottom:1px solid #ddd;padding-bottom:.3rem}
+    h3{font-size:1.1rem;margin-top:1.5rem}
+    table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:13px}
+    th{background:#8B0000;color:white;padding:.6rem;text-align:left;font-size:11px;text-transform:uppercase}
+    td{padding:.5rem .6rem;border-bottom:1px solid #eee;vertical-align:top}
+    .answer{background:#FAF7F2;padding:.6rem;border-left:3px solid #C8952E;margin:.3rem 0;min-height:1.5rem;white-space:pre-wrap}
+    .meta{font-size:12px;color:#666;margin-bottom:2rem}
+    .empty{color:#ccc;font-style:italic}
+    @media print{body{margin:0;padding:0 1rem}}
+  </style></head><body>`;
+
+  html += `<h1>Diagnóstico de marca y brief estratégico de posicionamiento</h1>`;
+  html += `<p class="meta">ZEGEL · Ciclo 7 · Semana 10 · Caso: Quebrada Negra · Exportado: ${new Date().toLocaleString('es-PE')}</p>`;
+
+  // Phase 1
+  html += `<h2>Fase 1 — Diagnóstico de la marca</h2>`;
+
+  html += `<h3>Tarea 1.1 — Fortalezas y vulnerabilidades</h3>`;
+  for (let i = 1; i <= 3; i++) {
+    const v = getVal(`f1-fortaleza${i}`);
+    html += `<p><strong>Fortaleza ${i}:</strong></p><div class="answer">${v || '<span class="empty">Sin respuesta</span>'}</div>`;
+  }
+  for (let i = 1; i <= 3; i++) {
+    const v = getVal(`f1-vuln${i}`);
+    html += `<p><strong>Vulnerabilidad ${i} + decisión:</strong></p><div class="answer">${v || '<span class="empty">Sin respuesta</span>'}</div>`;
+  }
+
+  html += `<h3>Tarea 1.2 — Análisis competitivo</h3>`;
+  const comps = [
+    { name: 'Tabernero', keys: ['comp-tabernero-habla','comp-tabernero-promete','comp-tabernero-elegir'] },
+    { name: 'Tacama', keys: ['comp-tacama-habla','comp-tacama-promete','comp-tacama-elegir'] },
+    { name: 'El Catador', keys: ['comp-catador-habla','comp-catador-promete','comp-catador-elegir'] },
+    { name: 'Bodega local', keys: ['comp-local-habla','comp-local-promete','comp-local-elegir'] }
+  ];
+  html += `<table><tr><th>Competidor</th><th>¿A quién le habla?</th><th>¿Qué promete?</th><th>¿Por qué elegir QN?</th></tr>`;
+  comps.forEach(c => {
+    html += `<tr><td><strong>${c.name}</strong></td>`;
+    c.keys.forEach(k => { html += `<td>${getVal(k) || '<span class="empty">—</span>'}</td>`; });
+    html += `</tr>`;
+  });
+  html += `</table>`;
+
+  html += `<h3>Tarea 1.3 — Consumidor prioritario</h3>`;
+  html += `<p><strong>Perfil elegido:</strong></p><div class="answer">${getVal('f1-3-eleccion') || '<span class="empty">Sin respuesta</span>'}</div>`;
+  html += `<p><strong>Potencial de lealtad:</strong></p><div class="answer">${getVal('f1-3-lealtad') || '<span class="empty">Sin respuesta</span>'}</div>`;
+  html += `<p><strong>Resonancia con historia familiar:</strong></p><div class="answer">${getVal('f1-3-resonancia') || '<span class="empty">Sin respuesta</span>'}</div>`;
+  html += `<p><strong>Riesgo de no focalizar:</strong></p><div class="answer">${getVal('f1-3-riesgo') || '<span class="empty">Sin respuesta</span>'}</div>`;
+
+  // Phase 2
+  html += `<h2>Fase 2 — Brief estratégico de posicionamiento</h2>`;
+  const briefItems = [
+    { label: '1. ¿Quién es esta marca?', key: 'brief-quien' },
+    { label: '2. ¿A quién le habla primero?', key: 'brief-aquien' },
+    { label: '3. ¿Por qué debe elegir esta marca?', key: 'brief-porque' },
+    { label: '4. ¿Qué posición quiere ocupar?', key: 'brief-posicion' },
+    { label: '5. ¿Qué no es esta marca?', key: 'brief-noes' }
+  ];
+  html += `<table>`;
+  briefItems.forEach(b => {
+    html += `<tr><td style="width:35%;font-weight:bold">${b.label}</td><td><div class="answer">${getVal(b.key) || '<span class="empty">Sin respuesta</span>'}</div></td></tr>`;
+  });
+  html += `</table>`;
+
+  // Reflection
+  html += `<h2>Reflexión de cierre</h2>`;
+  html += `<div class="answer">${getVal('reflexion-cierre') || '<span class="empty">Sin respuesta</span>'}</div>`;
+
+  html += `<hr style="margin-top:3rem"><p class="meta" style="text-align:center">Planificación de Diseño Estratégico de Marcas · ZEGEL · Escuela de Diseño Gráfico · Ciclo 7</p>`;
+  html += `</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ZEGEL_S10_Quebrada_Negra_${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Documento exportado');
+}
+
+function getVal(key) {
+  const el = document.querySelector(`[data-field="${key}"]`);
+  return el ? el.value.trim() : '';
+}
+
+// ── PROGRESS ──
+function updateProgress() {
+  const fields = document.querySelectorAll('[data-field]');
+  let filled = 0;
+  fields.forEach(f => { if (f.value.trim().length > 0) filled++; });
+  const pct = fields.length > 0 ? Math.round((filled / fields.length) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// Auto-save + progress tracking
+document.addEventListener('input', (e) => {
+  if (e.target.hasAttribute('data-field')) {
+    updateProgress();
+    // Auto-save every 30s
+    clearTimeout(window._autoSaveTimer);
+    window._autoSaveTimer = setTimeout(() => {
+      const data = {};
+      document.querySelectorAll('[data-field]').forEach(el => {
+        data[el.getAttribute('data-field')] = el.value;
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ data, timestamp: new Date().toISOString() }));
+      } catch(e) {}
+    }, 30000);
+  }
+});
+
+// ── NAV DOTS SCROLL TRACKING ──
+function scrollToSection(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateNavDots() {
+  const sections = ['contexto','caso','fase1','fase2','conexion'];
+  const dots = document.querySelectorAll('.nav-dot');
+  let current = 0;
+  sections.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) current = i;
+  });
+  dots.forEach((d, i) => d.classList.toggle('active', i === current));
+}
+
+window.addEventListener('scroll', updateNavDots, { passive: true });
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded', () => {
+  cargarAvance();
+  updateProgress();
+});
+</script>
+</body>
+</html>
